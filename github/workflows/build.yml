@@ -1,0 +1,30 @@
+
+name: Check As2al AI
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get project
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Check files
+        run: |
+          find . -maxdepth 3 -type f
+
+      - name: Check ZIP
+        run: |
+          unzip -t ./*.zip
+          
