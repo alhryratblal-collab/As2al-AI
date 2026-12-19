@@ -1,18 +1,66 @@
 
-name: Check As2al AI
+name: As2al AI APK
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
-  workflow_dispatch:
 
 jobs:
-  test:
+  build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Test
-        run: echo "As2al AI is working"
-        
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Extract project
+        run: |
+          ZIP_FILE=$(find . -maxdepth 1 -name '*.zip' -print -quit)
+          test -n "$ZIP_FILE"
+          mkdir source
+          unzip -q "$ZIP_FILE" -d source
+          APP_DIR=$(dirname "$(find source -name package.json -print -quit)")
+          mkdir app
+          cp -R "$APP_DIR"/. app/
+
+      - name: Prepare Android app
+        run: |
+          cd app
+          npm install --no-audit --no-fund
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          mkdir -p www/assets
+          cp index.html www/
+          cp -R assets/. www/assets/
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.as2alai.app",
+            "appName": "أسأل AI",
+            "webDir": "www"
+          }
+          EOF
+          npx cap add android
+          npx cap sync android
+
+      - name: Build APK
+        run: |
+          cd app/android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: As2al-AI-APK
+          path: app/android/app/build/outputs/apk/debug/app-debug.apk
